@@ -1,7 +1,7 @@
 import { loadDeveloperConfig, mountDeveloperConfigPanel, createDeveloperPublication } from './developer-config.mjs?v=5';
-import { mountDeveloperWorkspace } from './developer-workspace.mjs';
+import { mountDeveloperWorkspace } from './developer-workspace.mjs?v=2';
 import { mountCombatPanel } from './combat.mjs?v=15';
-import { mountCharacterPanel } from './character-editor.mjs?v=22';
+import { mountCharacterPanel } from './character-editor.mjs?v=23';
 import { mountCameraCuePanel } from './camera-cues.mjs?v=3';
 import { mountHudEditor } from './hud-editor.mjs?v=5';
 import { mountCameraPanel, parseCamera } from './camera-settings.mjs?v=3';
@@ -361,7 +361,7 @@ async function start() {
       character: characterEditor.snapshot(),
     }), publication);
     mountDeveloperTabs(ui.world, exploration.signal);
-    mountDeveloperWorkspace(ui.world, exploration.signal);
+    mountDeveloperWorkspace(ui.world, exploration.signal, uid);
     import('./explore.mjs?v=28').then(({ mountExploration }) => {
       if (exploration.signal.aborted) return;
       const replication = connectMapReplication(data, db, key, active.user.uid, exploration.signal, combat.recorder);

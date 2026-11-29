@@ -1,3 +1,5 @@
+import { mountEditorAssets } from './editor-assets.mjs';
+
 function element(tag, className, label) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -5,7 +7,7 @@ function element(tag, className, label) {
   return node;
 }
 
-export function mountDeveloperWorkspace(world, signal) {
+export function mountDeveloperWorkspace(world, signal, account) {
   const panel = world.querySelector('#developerPanel');
   const form = panel.querySelector('form');
   const tabs = panel.querySelector('.developer-tabs');
@@ -104,14 +106,34 @@ export function mountDeveloperWorkspace(world, signal) {
     pressed(timelineTab, page === 'timeline');
     if (page === 'timeline') selectProperty('character');
   }
+  const browserTabs = element('div', 'editor-library-tools');
+  const localAssets = element('div', 'editor-local-assets');
+  const characterAssets = element('div', 'editor-character-assets');
+  const localTab = button(browserTabs, 'Aset Lokal', () => showLibrary(false));
+  const githubTab = button(browserTabs, 'Karakter GitHub', () => showLibrary(true));
+  githubTab.hidden = !assets;
+  function showLibrary(github) {
+    localAssets.hidden = github;
+    characterAssets.hidden = !github;
+    pressed(localTab, !github);
+    pressed(githubTab, github);
+  }
+  assetPage.append(browserTabs, localAssets, characterAssets);
+  mountEditorAssets(localAssets, signal, { account, loadCharacter(file) {
+    selectProperty('character');
+    const trigger = panel.querySelector('[data-editor-import]');
+    if (trigger?.closest('details')) trigger.closest('details').open = true;
+    world.dispatchEvent(new CustomEvent('mawa:editor-import-character', { detail: file }));
+  } });
+  showLibrary(false);
   if (assets) {
-    const importButton = button(assetPage, 'Impor Karakter', () => {
+    const importButton = button(characterAssets, 'Impor Karakter', () => {
       selectProperty('character');
       const trigger = panel.querySelector('[data-editor-import]');
       if (trigger?.closest('details')) trigger.closest('details').open = true;
       trigger?.click();
     });
-    assetPage.append(assets);
+    characterAssets.append(assets);
     assetPage.addEventListener('click', event => {
       if (event.target.closest('.character-card-pick')) selectProperty('character');
     }, opts);

@@ -162,3 +162,16 @@
 }
 .gameplay-hud .editor-workspace .editor-asset-import { min-height: 26px; border-radius: 7px; padding: 3px 8px; font-size: 11px; }
 .gameplay-hud .editor-workspace:focus-within :focus-visible { outline: 2px solid var(--editor-accent); outline-offset: 2px; }
+.editor-library-tools,.editor-library-path,.editor-library-grid{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0}
+.gameplay-hud .editor-workspace :is(.editor-library-tools,.editor-library-path,.editor-library-grid) button {
+  min-height:26px;padding:3px 7px;border-radius:7px;font-size:11px;max-width:100%;overflow-wrap:anywhere
+}
+.editor-library-tools :is(input,select){min-width:0;max-width:100%;font:inherit;border:1px solid var(--editor-line);border-radius:6px;padding:4px;background:#263648}
+.editor-library-tools input{width:11rem}
+.editor-library-grid {padding:5px;min-height:42px;border:1px dashed var(--editor-line);border-radius:7px}
+.gameplay-hud .editor-workspace .editor-library-grid button {align-items:flex-start;flex-direction:column;gap:0;text-align:left}
+.editor-library-grid small{font-size:9px;color:var(--editor-muted)}
+.editor-library-preview :is(img,audio){display:block;max-width:min(100%,240px);max-height:48px}
+.editor-local-assets [role=status]{margin:3px 0;color:var(--editor-muted)}
+.editor-dock[data-page=assets] .editor-assets:has(.editor-local-assets:not([hidden])){max-height:min(31dvh,235px)}
+@media(max-width:740px){.editor-dock[data-page=assets] .editor-assets:has(.editor-local-assets:not([hidden])){max-height:min(28dvh,200px)}}

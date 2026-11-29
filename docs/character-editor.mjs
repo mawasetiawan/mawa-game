@@ -857,9 +857,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
   model.add(new Option('Capsule bawaan','capsule'));
   model.addEventListener('change', () => { current = model.value; usingPlayer = false; render(); }, {signal});
 
-  async function load(input, animationsOnly) {
-    const file = input.files?.[0];
-    input.value = '';
+  async function load(file, animationsOnly) {
     if (!file || pending || !runtime) return;
     const asset = library.get(current);
     pending = true;
@@ -914,8 +912,19 @@ export function mountCharacterPanel(world, signal, preset, publication) {
       }
     }
   }
-  meshFile.addEventListener('change', () => void load(meshFile, false), { signal });
-  clipsFile.addEventListener('change', () => void load(clipsFile, true), { signal });
+  meshFile.addEventListener('change', () => {
+    const file = meshFile.files?.[0];
+    meshFile.value = '';
+    void load(file, false);
+  }, { signal });
+  world.addEventListener('mawa:editor-import-character', event => {
+    if (!developerPanel?.hidden && !importMesh.disabled && event.detail instanceof File) void load(event.detail, false);
+  }, { signal });
+  clipsFile.addEventListener('change', () => {
+    const file = clipsFile.files?.[0];
+    clipsFile.value = '';
+    void load(file, true);
+  }, { signal });
   render();
   void refreshCards();
 
