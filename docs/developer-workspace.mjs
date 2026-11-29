@@ -1,4 +1,4 @@
-import { mountEditorAssets } from './editor-assets.mjs?v=2';
+import { mountEditorAssets } from './editor-assets.mjs?v=3';
 
 function element(tag, className, label) {
   const node = document.createElement(tag);
@@ -74,6 +74,25 @@ export function mountDeveloperWorkspace(world, signal, account) {
     panel.removeAttribute('data-editor-hide-inspector');
     pressed(properties, true);
   };
+  let gizmoMode = 'translate', space = 'world';
+  const gizmoButtons = new Map();
+  const sendGizmo = () => world.dispatchEvent(new CustomEvent('mawa:scene-gizmo', { detail: { mode: gizmoMode, space } }));
+  for (const [value, label] of [['translate', 'Move'], ['rotate', 'Rotate'], ['scale', 'Scale']]) {
+    const control = button(navigation, label, () => {
+      gizmoMode = value;
+      for (const [mode, item] of gizmoButtons) pressed(item, mode === value);
+      sendGizmo();
+    });
+    pressed(control, value === gizmoMode);
+    gizmoButtons.set(value, control);
+  }
+  const spaceButton = button(navigation, 'World', () => {
+    space = space === 'world' ? 'local' : 'world';
+    spaceButton.textContent = space === 'world' ? 'World' : 'Local';
+    pressed(spaceButton, space === 'local');
+    sendGizmo();
+  }, 'Ganti sumbu World atau Local');
+  pressed(spaceButton, false);
   button(navigation, '◎', () => command('focus'), 'Fokus kamera ke karakter');
   button(navigation, '+', () => command('zoom-in'), 'Dekatkan kamera');
   button(navigation, '−', () => command('zoom-out'), 'Jauhkan kamera');

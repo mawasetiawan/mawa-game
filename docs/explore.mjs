@@ -1,4 +1,4 @@
-import { mountEditorScene } from './editor-scene.mjs';
+import { mountEditorScene } from './editor-scene.mjs?v=2';
 import { isWorldTextOrMenu, preventWorldDoubleTap } from './world-input.mjs';
 import { mountPcControls } from './pc-controls.mjs';
 import { createAttackAudio } from './combat-audio.mjs';
@@ -41,7 +41,7 @@ export async function mountExploration(world, signal, replication, settings, get
   scene.add(capsule);
   const updateCharacter = characterEditor?.attach(THREE, scene);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 85);
-  const updateEditorScene = characterEditor && mountEditorScene(THREE, {
+  const editorScene = characterEditor && mountEditorScene(THREE, {
     world, canvas, scene, camera, signal, loadModel: characterEditor.readSceneModel,
     disposeModel: characterEditor.disposeSceneModel,
   });
@@ -130,7 +130,7 @@ export async function mountExploration(world, signal, replication, settings, get
     desktop: pc.desktop,
     button: pc.cameraButton,
     held: () => held.has('camera'),
-    blocked: () => pc.open() || editing(),
+    blocked: () => pc.open() || editing() || editorScene?.dragging(),
   });
   world.addEventListener('mawa:editor-navigation', ({ detail }) => {
     if (!editor || editor.hidden) return;
@@ -432,7 +432,7 @@ export async function mountExploration(world, signal, replication, settings, get
         mode: viewportCamera()?.mode ?? 'follow', clip: characterEditor?.playback(),
       } }));
     }
-    updateEditorScene?.();
+    editorScene?.update();
     renderer.render(scene, camera);
     camera.position.sub(shakeOffset);
     frame = requestAnimationFrame(animate);

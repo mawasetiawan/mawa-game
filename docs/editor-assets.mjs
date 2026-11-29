@@ -1,6 +1,11 @@
 const root = '';
 const index = 'entries';
 export const transferType = 'application/x-mawa-asset';
+export const transferPrefix = 'mawa-asset:';
+export function readAssetTransfer(data) {
+  const fallback = data.getData('text/plain');
+  return data.getData(transferType) || (fallback.startsWith(transferPrefix) ? fallback.slice(transferPrefix.length) : '');
+}
 const types = ['Player Character', 'Interactive Object', 'Triggerable Object', 'Static Object'];
 const modelFile = /\.(glb|fbx)$/i;
 
@@ -120,10 +125,12 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
   sceneStatus.setAttribute('role', 'status');
   sceneHost.append(sceneRows, placementFields, sceneStatus);
   const transform = {
-    x: [-49, 49], y: [-10, 50], z: [-49, 49], yaw: [-360, 360], scale: [.05, 30],
+    x: [-49, 49], y: [-10, 50], z: [-49, 49],
+    pitch: [-360, 360], yaw: [-360, 360], roll: [-360, 360],
+    scaleX: [.05, 30], scaleY: [.05, 30], scaleZ: [.05, 30],
   };
   const inputs = Object.fromEntries(Object.entries(transform).map(([key, [min, max]]) => {
-    const label = make('label', { x: 'X', y: 'Y', z: 'Z', yaw: 'Yaw (°)', scale: 'Skala' }[key]);
+    const label = make('label', { x: 'X', y: 'Y', z: 'Z', pitch: 'Rotasi X', yaw: 'Rotasi Y', roll: 'Rotasi Z', scaleX: 'Skala X', scaleY: 'Skala Y', scaleZ: 'Skala Z' }[key]);
     const input = Object.assign(make('input'), { type: 'number', min, max, step: 'any', required: true });
     label.append(input);
     placementFields.append(label);
@@ -154,7 +161,8 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
     world.dispatchEvent(new CustomEvent('mawa:scene-' + name, { detail }));
   }
   function placeable(id) {
-    return entries.get(id)?.kind === 'object';
+    const item = entries.get(id);
+    return item?.kind === 'object' || (item?.kind === 'file' && modelFile.test(item.file.name));
   }
   function selectPlacement(id) {
     picked = id;
@@ -180,7 +188,7 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
     }
     const active = entries.get(picked);
     placementFields.hidden = !active;
-    if (active) for (const [key, input] of Object.entries(inputs)) input.value = active[key];
+    if (active) for (const [key, input] of Object.entries(inputs)) input.value = active[key] ?? (key.startsWith('scale') ? active.scale ?? 1 : 0);
   }
   world.addEventListener('mawa:scene-request', syncScene, options);
   world.addEventListener('mawa:scene-select', event => selectPlacement(event.detail), options);
@@ -190,12 +198,28 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
       status.textContent = 'Pilih objek yang sudah dibuat sebelum menaruhnya di scene.';
       return;
     }
-    const item = { id: crypto.randomUUID(), object: detail.id, kind: 'placement', x: detail.x, y: 0, z: detail.z, yaw: 0, scale: 1 };
-    if (await write([item], 'Objek ditempatkan.')) selectPlacement(item.id);
+    const source = entries.get(detail.id);
+    const existing = source.kind === 'file' ? [...entries.values()].find(entry =>
+      entry.kind === 'object' && entry.source === source.id && entry.type === 'Static Object') : source;
+    const definition = existing ?? { id: crypto.randomUUID(), parent: source.parent,
+      kind: 'object', type: 'Static Object', name: source.name.replace(/\.[^.]+$/, ''), source: source.id };
+    const item = { id: crypto.randomUUID(), object: definition.id, kind: 'placement',
+      x: detail.x, y: 0, z: detail.z, yaw: 0, scale: 1 };
+    const records = existing ? [item] : [definition, item];
+    if (await write(records, 'Objek ditempatkan.')) selectPlacement(item.id);
   }, options);
   world.addEventListener('mawa:scene-move', ({ detail }) => {
     const item = entries.get(detail.id);
     if (item?.kind === 'placement') void write([{ ...item, x: detail.x, z: detail.z }], 'Posisi disimpan.');
+  }, options);
+  world.addEventListener('mawa:scene-transform', async ({ detail }) => {
+    const item = entries.get(detail.id);
+    if (item?.kind !== 'placement') return;
+    const values = Object.fromEntries(Object.entries(transform).map(([key, [min, max]]) => [
+      key, Math.min(max, Math.max(min, detail[key])),
+    ]));
+    if (!Object.values(values).every(Number.isFinite) ||
+        !await write([{ ...item, ...values }], 'Transform disimpan.')) syncScene();
   }, options);
   const cancelPlace = button(placementFields, 'Batal Menempatkan', () => emit('cancel'));
   world.addEventListener('mawa:scene-mode', ({ detail }) => {
@@ -236,7 +260,7 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
       const files = [...event.dataTransfer.files];
       const target = typeof destinationFolder === "function" ? destinationFolder() : destinationFolder;
       if (files.length) void importFiles(files, target);
-      else void move(event.dataTransfer.getData(transferType), target);
+      else void move(readAssetTransfer(event.dataTransfer), target);
     }, options);
   }
   dropTarget(grid, () => folder);
@@ -264,7 +288,11 @@ export function mountEditorAssets(host, signal, { account, loadCharacter, world,
       card.draggable = true;
       card.append(make('small', item.kind === 'folder' ? 'Folder' : item.kind === 'object' ? item.type :
         item.file.name.split('.').at(-1).toUpperCase()));
-      card.addEventListener('dragstart', event => event.dataTransfer.setData(transferType, item.id), options);
+      card.addEventListener('dragstart', event => {
+        event.dataTransfer.effectAllowed = 'copyMove';
+        event.dataTransfer.setData('text/plain', transferPrefix + item.id);
+        event.dataTransfer.setData(transferType, item.id);
+      }, options);
       if (item.kind === 'folder') {
         card.addEventListener('dblclick', () => openFolder(item.id), options);
         card.addEventListener('keydown', event => { if (event.key === 'Enter') openFolder(item.id); }, options);

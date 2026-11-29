@@ -180,3 +180,5 @@
 .editor-transform-fields input{width:4.5rem}
 .gameplay-hud .editor-workspace .editor-scene-list button[aria-pressed=true]{background:#1c413e;border-color:#73e5c278}
 .editor-scene-list [role=status]{margin:4px 0;color:#ffcabd}
+
+.editor-navigation{max-height:100%;overflow:auto;overscroll-behavior:contain}
