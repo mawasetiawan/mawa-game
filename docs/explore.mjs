@@ -1,10 +1,11 @@
 import { isWorldTextOrMenu, preventWorldDoubleTap } from './world-input.mjs';
 import { mountPcControls } from './pc-controls.mjs';
 import { createAttackAudio } from './combat-audio.mjs';
-import { createCombat, combatSettings, maxHealth } from './combat.mjs?v=14';
+import { createCombat, combatSettings, maxHealth } from './combat.mjs?v=15';
 import { createHealthBars, mountCombatHud, mountSpawnGizmo } from './combat-hud.mjs?v=3';
 import { createCameraCues, triggerCameraCue } from './camera-cues.mjs?v=3';
-import { createCameraRig } from './camera-rig.mjs?v=pc';
+import { createCameraRig } from './camera-rig.mjs?v=editor';
+import { parseCamera } from './camera-settings.mjs?v=3';
 import { availableLocomotion, createMovement, stepMovement, Stance, ActorState } from './movement.mjs?v=6';
 
 export async function mountExploration(world, signal, replication, settings, getCamera = () => null, characterEditor, combatPanel, playerName = () => '') {
@@ -115,12 +116,25 @@ export async function mountExploration(world, signal, replication, settings, get
   const options = { signal };
   const pc = mountPcControls(world, signal, resetControls);
   preventWorldDoubleTap(world, signal);
-  const cameraRig = createCameraRig(THREE, canvas, camera, actor, settings, getCamera, signal, {
+  const editor = world.querySelector('#developerPanel');
+  const editorViews = { free: parseCamera({ mode: 'rts', orbitLook: true }),
+    top: parseCamera({ mode: 'rts', pitch: 85, orbitLook: true }) };
+  const viewportCamera = () => (!editor?.hidden && editorViews[editor?.dataset.editorView]) || getCamera();
+  let nextEditorUpdate = 0;
+  const cameraRig = createCameraRig(THREE, canvas, camera, actor, settings, viewportCamera, signal, {
     desktop: pc.desktop,
     button: pc.cameraButton,
     held: () => held.has('camera'),
     blocked: () => pc.open() || editing(),
   });
+  world.addEventListener('mawa:editor-navigation', ({ detail }) => {
+    if (!editor || editor.hidden) return;
+    if (detail !== 'focus' && !['rts', 'follow', 'drone'].includes(viewportCamera()?.mode ?? 'follow')) {
+      editor.dataset.editorView = 'free';
+      editor.querySelector('[aria-label="Kamera viewport"]').value = 'free';
+    }
+    cameraRig.navigate(detail);
+  }, options);
   const attackIds = ['basic', 'skill1', 'skill2', 'ultimate'];
   function dispatchPc(action) {
     if (!action || held.has(action)) return;
@@ -397,13 +411,21 @@ export async function mountExploration(world, signal, replication, settings, get
     shakeOffset.set(shakeX, shakeY, shakeZ).applyQuaternion(camera.quaternion);
     camera.position.add(shakeOffset);
     health.begin();
-    if (getCamera()?.mode !== 'fps') {
+    if (viewportCamera()?.mode !== 'fps') {
       health.update('local', actor.x, actor.y + Math.max(.7, characterEditor?.height() ?? 1.8 * localHeight) + .19,
         actor.z, actor.hp, true);
     } else health.remove('local');
     for (const [id, mesh] of remoteCapsules) {
       health.update(id, mesh.position.x, mesh.position.y - .9 * mesh.scale.y + (mesh.userData.characterView?.height() ?? 1.8 * mesh.scale.y) + .19, mesh.position.z,
         replication.players.get(id)?.hp ?? maxHealth, false, id === 'training' ? 'Target latihan' : playerName(id));
+    }
+    grid.visible = !editor || editor.hidden || !editor.hasAttribute('data-editor-hide-grid');
+    if (editor && !editor.hidden && editor.classList.contains('editor-workspace') && now >= nextEditorUpdate) {
+      nextEditorUpdate = now + 80;
+      world.dispatchEvent(new CustomEvent('mawa:editor-frame', { detail: {
+        x: actor.x, y: actor.y, z: actor.z, hp: actor.hp, gait: actor.gait,
+        mode: viewportCamera()?.mode ?? 'follow', clip: characterEditor?.playback(),
+      } }));
     }
     renderer.render(scene, camera);
     camera.position.sub(shakeOffset);

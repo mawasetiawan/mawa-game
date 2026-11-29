@@ -127,6 +127,21 @@ export function createCameraRig(THREE, canvas, camera, actor, settings, getCamer
 
   return {
     heading() { updateConfig(); return heading(); },
+    navigate(command) {
+      updateConfig();
+      if (command === 'focus') {
+        groundX = actor.x;
+        groundZ = actor.z;
+        initialized = false;
+        return;
+      }
+      const amount = command === 'zoom-in' ? .82 : 1.22;
+      if (config.mode === 'follow') {
+        orbit.distance *= amount;
+        clampDistance();
+      } else if (config.mode === 'rts') distance = clamp(distance * amount, config.minZoom, config.maxZoom);
+      else if (config.mode === 'drone') distance = clamp(distance * amount, 2, 40);
+    },
     update(dt, capsule, heightScale) {
       updateConfig();
       const mode = config.mode;

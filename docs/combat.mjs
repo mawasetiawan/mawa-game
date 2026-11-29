@@ -367,6 +367,7 @@ export function mountCombatPanel(world, signal, preset, local, applyLocal) {
   const spawnButtons = document.createElement('div');
   spawnButtons.className = 'camera-buttons';
   const place = button(spawnButtons, 'Atur titik di map', () => world.dispatchEvent(new Event('mawa:spawn-edit')));
+  place.dataset.editorSpawnGizmo = '';
   place.setAttribute('aria-pressed', 'false');
   button(spawnButtons, 'Reset titik', () => {
     settings.spawn = null;

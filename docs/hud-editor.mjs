@@ -295,6 +295,7 @@ export function mountHudEditor(world, signal, preset, applyLocal) {
   }
 
   const start = button('Edit HUD Interaktif', () => setEditing(!active));
+  start.dataset.editorHudGizmo = '';
   button('Buka/Tutup Chat', () => {
     if (!active) return;
     const open = nodes.chat.hasAttribute('data-open');

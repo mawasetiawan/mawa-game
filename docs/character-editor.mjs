@@ -77,6 +77,11 @@ function createCharacterView(THREE, scene) {
 
   return {
     remove() { clear(); root.removeFromParent(); },
+    playback() {
+      if (!action || !root.visible) return null;
+      const { name, duration } = action.getClip();
+      return { name, duration, time: action.time };
+    },
     update(asset, actor, dt, capsule, timeScale = 1, preview = '') {
       if (asset !== active) {
         clear();
@@ -177,6 +182,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
   const title = document.createElement('summary');
   title.textContent = 'Karakter';
   const gallery = document.createElement('div');
+  gallery.dataset.editorAssets = '';
   const count = Object.assign(document.createElement('h3'), { textContent: 'Karakter GitHub' });
   const cards = Object.assign(document.createElement('ul'), { className: 'character-cards' });
   const locals = Object.assign(document.createElement('ul'), { className: 'character-cards', hidden: true });
@@ -433,6 +439,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
   edit.append(modelLabel);
   const controls = document.createElement('div');
   const library = new Map([['capsule', { name: 'Capsule bawaan' }]]);
+  let localView;
   let current = 'capsule', serial = 0, runtime, preview = '', pending = false, exporting = false;
   const stateInputs = new Map();
   let draftThumbnail = '';
@@ -457,6 +464,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
   }
   const meshFile = fileInput(), clipsFile = fileInput();
   const importMesh = button('Impor Karakter GLB / FBX', () => meshFile.click());
+  importMesh.dataset.editorImport = '';
   const importClips = button('Tambah Animasi Terpisah', () => clipsFile.click());
   const remove = button('Lepas dari editor', () => {
     const asset = library.get(current);
@@ -744,6 +752,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
     if (preview) usingPlayer = false;
   }, { signal });
   const previewLabel = document.createElement('label');
+  previewLabel.dataset.editorTimeline = '';
   previewLabel.append('Preview animasi', audition);
   controls.prepend(previewLabel);
   section.addEventListener('keydown', event => {
@@ -803,6 +812,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
   function render() {
     const asset = library.get(current);
     controls.hidden = !asset.scene;
+    previewLabel.hidden = !asset.scene;
     clipSummary.hidden = !asset.scene;
     if (asset.scene) {
       const bundled = asset.clips.slice(0, asset.embeddedCount).filter(playableClip).length;
@@ -985,8 +995,9 @@ export function mountCharacterPanel(world, signal, preset, publication) {
       const { options } = equippedAsset();
       return options ? 1.8 * options.scale + options.height : null;
     },
+    playback() { return localView?.playback(); },
     attach(THREE, scene) {
-      const view = createCharacterView(THREE, scene);
+      const view = localView = createCharacterView(THREE, scene);
       runtime = {
         async read(buffer, format) {
           if (buffer.byteLength < 12 || buffer.byteLength > maxBytes) throw Error('Ukuran file karakter tidak valid.');
@@ -1108,7 +1119,7 @@ export function mountCharacterPanel(world, signal, preset, publication) {
         for (const asset of library.values()) disposeModel(asset.scene, images);
       }, {once:true});
       return (actor, dt, capsule, timeScale) => {
-        const previewVisible = !usingPlayer && characterTabActive && !developerPanel?.hidden && section.open && edit.open;
+        const previewVisible = !usingPlayer && characterTabActive && !developerPanel?.hidden && (previewLabel.closest('.editor-timeline') ? !previewLabel.closest('.editor-timeline').hidden : section.open && edit.open);
         view.update(equippedAsset(), actor, dt, capsule, timeScale, previewVisible ? preview : '');
       };
     },

@@ -1,8 +1,9 @@
 import { loadDeveloperConfig, mountDeveloperConfigPanel, createDeveloperPublication } from './developer-config.mjs?v=5';
-import { mountCombatPanel } from './combat.mjs?v=14';
-import { mountCharacterPanel } from './character-editor.mjs?v=21';
+import { mountDeveloperWorkspace } from './developer-workspace.mjs';
+import { mountCombatPanel } from './combat.mjs?v=15';
+import { mountCharacterPanel } from './character-editor.mjs?v=22';
 import { mountCameraCuePanel } from './camera-cues.mjs?v=3';
-import { mountHudEditor } from './hud-editor.mjs?v=4';
+import { mountHudEditor } from './hud-editor.mjs?v=5';
 import { mountCameraPanel, parseCamera } from './camera-settings.mjs?v=3';
 import { defaults, parseSettings, DEVELOPER_EMAIL, mountDeveloperPanel, mountDeveloperTabs } from './game-settings.mjs?v=apply';
 import { createLoginHandoff } from './login-handoff.mjs';
@@ -360,7 +361,8 @@ async function start() {
       character: characterEditor.snapshot(),
     }), publication);
     mountDeveloperTabs(ui.world, exploration.signal);
-    import('./explore.mjs?v=27').then(({ mountExploration }) => {
+    mountDeveloperWorkspace(ui.world, exploration.signal);
+    import('./explore.mjs?v=28').then(({ mountExploration }) => {
       if (exploration.signal.aborted) return;
       const replication = connectMapReplication(data, db, key, active.user.uid, exploration.signal, combat.recorder);
       return mountExploration(ui.world, exploration.signal, replication, settings, getCamera, characterEditor, combat,
