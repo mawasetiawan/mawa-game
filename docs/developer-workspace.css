@@ -175,3 +175,8 @@
 .editor-local-assets [role=status]{margin:3px 0;color:var(--editor-muted)}
 .editor-dock[data-page=assets] .editor-assets:has(.editor-local-assets:not([hidden])){max-height:min(31dvh,235px)}
 @media(max-width:740px){.editor-dock[data-page=assets] .editor-assets:has(.editor-local-assets:not([hidden])){max-height:min(28dvh,200px)}}
+.world canvas.editor-placing{cursor:crosshair}
+.editor-transform-fields label{display:inline-flex;align-items:center;gap:4px}
+.editor-transform-fields input{width:4.5rem}
+.gameplay-hud .editor-workspace .editor-scene-list button[aria-pressed=true]{background:#1c413e;border-color:#73e5c278}
+.editor-scene-list [role=status]{margin:4px 0;color:#ffcabd}

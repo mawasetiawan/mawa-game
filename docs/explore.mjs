@@ -1,3 +1,4 @@
+import { mountEditorScene } from './editor-scene.mjs';
 import { isWorldTextOrMenu, preventWorldDoubleTap } from './world-input.mjs';
 import { mountPcControls } from './pc-controls.mjs';
 import { createAttackAudio } from './combat-audio.mjs';
@@ -40,6 +41,10 @@ export async function mountExploration(world, signal, replication, settings, get
   scene.add(capsule);
   const updateCharacter = characterEditor?.attach(THREE, scene);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 85);
+  const updateEditorScene = characterEditor && mountEditorScene(THREE, {
+    world, canvas, scene, camera, signal, loadModel: characterEditor.readSceneModel,
+    disposeModel: characterEditor.disposeSceneModel,
+  });
   const actor = createMovement();
   const spawnAngle = replication.spawnAngle / 4294967296 * Math.PI * 2;
   actor.x = Math.cos(spawnAngle) * 3;
@@ -155,7 +160,7 @@ export async function mountExploration(world, signal, replication, settings, get
       lastShift = -Infinity;
     } else lastShift = now;
   }
-  const gameplayBlocked = () => editing() || combat.blocked() || pc.open();
+  const gameplayBlocked = () => editing() || (editor && !editor.hidden) || combat.blocked() || pc.open();
   canvas.addEventListener('pointerdown', event => {
     if (!pc.desktop() || event.pointerType !== 'mouse' || gameplayBlocked() || event.ctrlKey || event.metaKey) return;
     const action = pc.action('Mouse' + event.button);
@@ -427,6 +432,7 @@ export async function mountExploration(world, signal, replication, settings, get
         mode: viewportCamera()?.mode ?? 'follow', clip: characterEditor?.playback(),
       } }));
     }
+    updateEditorScene?.();
     renderer.render(scene, camera);
     camera.position.sub(shakeOffset);
     frame = requestAnimationFrame(animate);

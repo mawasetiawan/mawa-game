@@ -1,4 +1,4 @@
-import { mountEditorAssets } from './editor-assets.mjs';
+import { mountEditorAssets } from './editor-assets.mjs?v=2';
 
 function element(tag, className, label) {
   const node = document.createElement(tag);
@@ -23,6 +23,7 @@ export function mountDeveloperWorkspace(world, signal, account) {
   const dockTabs = element('div', 'editor-dock-tabs');
   const assetPage = element('div', 'editor-assets');
   const timelinePage = element('div', 'editor-timeline');
+  const scenePage = element('div', 'editor-assets editor-scene-list');
   const playback = element('output', 'editor-playback', 'Belum ada animasi aktif');
   const progress = element('progress');
   progress.max = 1;
@@ -86,9 +87,15 @@ export function mountDeveloperWorkspace(world, signal, account) {
     if (trigger?.closest('details')) trigger.closest('details').open = true;
     trigger?.click();
   }, 'Gizmo titik respawn');
+  world.addEventListener('mawa:scene-mode', ({ detail }) => {
+    if (!detail) return;
+    if (world.hasAttribute('data-edit-hud')) panel.querySelector('[data-editor-hud-gizmo]')?.click();
+    if (world.hasAttribute('data-edit-spawn')) world.dispatchEvent(new Event('mawa:spawn-edit'));
+  }, opts);
 
   const assetTab = button(dockTabs, 'Asset Browser', () => selectDock('assets'));
   const timelineTab = button(dockTabs, 'Timeline', () => selectDock('timeline'));
+  const sceneTab = button(dockTabs, 'Scene', () => selectDock('scene'));
   const collapse = button(dockTabs, '−', () => {
     const hidden = dock.toggleAttribute('data-collapsed');
     collapse.textContent = hidden ? '+' : '−';
@@ -102,6 +109,8 @@ export function mountDeveloperWorkspace(world, signal, account) {
     collapse.setAttribute('aria-expanded', 'true');
     assetPage.hidden = page !== 'assets';
     timelinePage.hidden = page !== 'timeline';
+    scenePage.hidden = page !== 'scene';
+    pressed(sceneTab, page === 'scene');
     pressed(assetTab, page === 'assets');
     pressed(timelineTab, page === 'timeline');
     if (page === 'timeline') selectProperty('character');
@@ -119,7 +128,7 @@ export function mountDeveloperWorkspace(world, signal, account) {
     pressed(githubTab, github);
   }
   assetPage.append(browserTabs, localAssets, characterAssets);
-  mountEditorAssets(localAssets, signal, { account, loadCharacter(file) {
+  mountEditorAssets(localAssets, signal, { account, world, sceneHost: scenePage, showScene: () => selectDock('scene'), loadCharacter(file) {
     selectProperty('character');
     const trigger = panel.querySelector('[data-editor-import]');
     if (trigger?.closest('details')) trigger.closest('details').open = true;
@@ -141,7 +150,7 @@ export function mountDeveloperWorkspace(world, signal, account) {
   }
   if (timeline) timelinePage.append(timeline);
   timelinePage.append(playback, progress);
-  dock.append(dockTabs, assetPage, timelinePage);
+  dock.append(dockTabs, assetPage, timelinePage, scenePage);
   tools.append(tabs);
   form.prepend(inspector);
   panel.append(tools, info, navigation, dock);

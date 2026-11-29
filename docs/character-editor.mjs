@@ -1005,6 +1005,12 @@ export function mountCharacterPanel(world, signal, preset, publication) {
       return options ? 1.8 * options.scale + options.height : null;
     },
     playback() { return localView?.playback(); },
+    async readSceneModel(file) {
+      const format = /\.(glb|fbx)$/i.exec(file.name)?.[1].toLowerCase();
+      if (!format || file.size > maxBytes || !runtime) throw Error('Pilih model GLB atau FBX hingga 32 MiB.');
+      return (await runtime.read(await file.arrayBuffer(), format)).scene;
+    },
+    disposeSceneModel: disposeModel,
     attach(THREE, scene) {
       const view = localView = createCharacterView(THREE, scene);
       runtime = {
